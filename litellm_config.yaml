@@ -1,0 +1,51 @@
+model_list:
+  # Tier 1: Primary On-Premises GPU Server
+  - model_name: gemma
+    litellm_params:
+      model: openai/gemma
+      api_base: https://api-ai.drite.in.th/v1
+      api_key: sk-local-adcfb3546d775d3e0e69e6907df56006401443056c3d6258
+      max_tokens: 1000
+
+  # Tier 2: Fallback 1 - NVIDIA Nemotron 3 Ultra
+  - model_name: nemotron-fallback
+    litellm_params:
+      model: openai/community/CloudCompile/nvidia-nemotron-3-ultra-550b-a55b:free
+      api_base: https://gen.pollinations.ai/v1
+      api_key: sk_e4cFRhN4dvm3VMB5ZSSED5ZwccPH35Z9
+      max_tokens: 1000
+
+  # Tier 3: Fallback 2 - GLM 5.3 Flash
+  - model_name: glm-fallback
+    litellm_params:
+      model: openai/community/morriszdweck/glm-5.3-flash-free
+      api_base: https://gen.pollinations.ai/v1
+      api_key: sk_e4cFRhN4dvm3VMB5ZSSED5ZwccPH35Z9
+      max_tokens: 1000
+
+  # Direct Selection Models
+  - model_name: nemotron-3-ultra
+    litellm_params:
+      model: openai/community/CloudCompile/nvidia-nemotron-3-ultra-550b-a55b:free
+      api_base: https://gen.pollinations.ai/v1
+      api_key: sk_e4cFRhN4dvm3VMB5ZSSED5ZwccPH35Z9
+      max_tokens: 1000
+
+  - model_name: glm-5.3-flash
+    litellm_params:
+      model: openai/community/morriszdweck/glm-5.3-flash-free
+      api_base: https://gen.pollinations.ai/v1
+      api_key: sk_e4cFRhN4dvm3VMB5ZSSED5ZwccPH35Z9
+      max_tokens: 1000
+
+router_settings:
+  routing_strategy: simple-shuffle
+  timeout: 3
+  allowed_fails: 1
+  cooldown_time: 180
+  fallbacks:
+    - gemma: ["glm-fallback", "nemotron-fallback"]
+
+general_settings:
+  master_key: sk-master-lbtech-ai-2026
+  database_url: postgresql://iotuser:Techniccom.Postgres2026!@postgres:5432/litellm

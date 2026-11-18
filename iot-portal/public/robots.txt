@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Allow: /llms.txt
+
+# LLM Direct Context Documentation
+# Primary: https://iot.techwork.in.th/llms.txt
+# Fallback: https://iot.pichyy.qzz.io/llms.txt
+Sitemap: https://iot.techwork.in.th/llms.txt
+Sitemap: https://iot.pichyy.qzz.io/llms.txt

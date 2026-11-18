@@ -1,0 +1,244 @@
+version: '3.8'
+
+services:
+  # 1. EMQX Broker v5 (Core MQTT & WebSocket Engine)
+  emqx:
+    image: emqx/emqx:5.8.0
+    container_name: iot-emqx
+    restart: always
+    environment:
+      - "EMQX_NODE__NAME=emqx@127.0.0.1"
+      - "EMQX_DASHBOARD__DEFAULT_USERNAME=${EMQX_ADMIN_USER:-tc-iotadmin}"
+      - "EMQX_DASHBOARD__DEFAULT_PASSWORD=${EMQX_ADMIN_PASSWORD:-Techniccom.IoT2026}"
+    ports:
+      - "${MQTT_PORT:-1883}:1883"
+      - "${MQTT_WS_PORT:-8083}:8083"
+      - "${EMQX_CONSOLE_PORT:-18083}:18083"
+    volumes:
+      - emqx-data:/opt/emqx/data
+      - emqx-log:/opt/emqx/log
+    healthcheck:
+      test: ["CMD-SHELL", "emqx ctl status || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  # 2. InfluxDB v2 (TimeSeries Telemetry Storage)
+  influxdb:
+    image: influxdb:2.7
+    container_name: iot-influxdb
+    restart: always
+    ports:
+      - "${INFLUXDB_PORT:-8086}:8086"
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=${INFLUX_ADMIN_USER:-iotadmin}
+      - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUX_ADMIN_PASSWORD:-Techniccom.Influx2026}
+      - DOCKER_INFLUXDB_INIT_ORG=${INFLUX_ORG:-lbtech}
+      - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUX_BUCKET:-iot-telemetry}
+      - DOCKER_INFLUXDB_INIT_RETENTION=30d
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8086/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  # 3. PostgreSQL Database (Relational Data & LiteLLM Telemetry Logs)
+  postgres:
+    image: postgres:16-alpine
+    container_name: iot-postgres
+    restart: always
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-lbtech_iot}
+      - POSTGRES_USER=${POSTGRES_USER:-iotuser}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-Techniccom.Postgres2026!}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-iotuser} -d ${POSTGRES_DB:-lbtech_iot} || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  # 4. Centralized Backend API (Provisioning, Database Engine, Telemetry Routes)
+  backend:
+    build:
+      context: ./iot-backend
+      dockerfile: Dockerfile
+    container_name: iot-backend
+    restart: always
+    ports:
+      - "${BACKEND_PORT:-5000}:5000"
+      - "${BACKEND_SSH_PORT:-2222}:2222"
+    environment:
+      - PORT=5000
+      - NODE_ENV=production
+      - POSTGRES_URL=postgresql://${POSTGRES_USER:-iotuser}:${POSTGRES_PASSWORD:-Techniccom.Postgres2026!}@postgres:5432/${POSTGRES_DB:-lbtech_iot}
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=${POSTGRES_DB:-lbtech_iot}
+      - POSTGRES_USER=${POSTGRES_USER:-iotuser}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-Techniccom.Postgres2026!}
+      - INFLUX_URL=http://influxdb:8086
+      - INFLUX_ADMIN_USER=${INFLUX_ADMIN_USER:-iotadmin}
+      - INFLUX_ADMIN_PASS=${INFLUX_ADMIN_PASSWORD:-Techniccom.Influx2026}
+      - INFLUX_ORG=${INFLUX_ORG:-lbtech}
+      - INFLUX_TOKEN=${INFLUX_TOKEN:-3oSD6wIOp8AiuGi8RIByohv-GufR7fIAaT5aHVB0eQOy2eyGOVucgdt35zx_ZS4FOdKbYsGBdtzTpYQl0L29CA==}
+      - EMQX_URL=http://emqx:18083
+      - EMQX_USER=${EMQX_ADMIN_USER:-tc-iotadmin}
+      - EMQX_PASS=${EMQX_ADMIN_PASSWORD:-Techniccom.IoT2026}
+      - DATA_DIR=/app/data
+      - ADMIN_PIN=${ADMIN_PIN:-2569}
+      - LITELLM_URL=http://litellm:4000
+      - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY:-sk-master-lbtech-ai-2026}
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_ROOT_USER=root
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-Techniccom.MySQL2026!}
+      - MONGO_HOST=mongodb
+      - MONGO_PORT=27017
+      - MONGO_ROOT_USER=${MONGO_ROOT_USER:-mongoadmin}
+      - MONGO_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD:-Techniccom.Mongo2026!}
+    volumes:
+      - backend-data:/app/data
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /opt/iot-workspaces:/opt/iot-workspaces
+    depends_on:
+      emqx:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  # 5. Student IoT Portal (Single Page Application & Web Reverse Proxy)
+  portal:
+    build:
+      context: ./iot-portal
+      dockerfile: Dockerfile
+    container_name: iot-portal
+    restart: always
+    ports:
+      - "${PORTAL_PORT:-3000}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+      emqx:
+        condition: service_healthy
+
+  # 6. LiteLLM AI Gateway (Multi-tenant Quota, Key Management & Routing)
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    container_name: iot-litellm
+    restart: always
+    ports:
+      - "${LITELLM_PORT:-4000}:4000"
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-iotuser}:${POSTGRES_PASSWORD:-Techniccom.Postgres2026!}@postgres:5432/litellm
+      - STORE_MODEL_IN_DB=True
+      - UI_USERNAME=${LITELLM_UI_USER:-tc-iotadmin}
+      - UI_PASSWORD=${LITELLM_UI_PASSWORD:-Techniccom.LiteLLM2026}
+    volumes:
+      - ./litellm_config.yaml:/app/config.yaml
+    command:
+      - "--config"
+      - "/app/config.yaml"
+      - "--port"
+      - "4000"
+      - "--num_workers"
+      - "2"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # 7. Open WebUI (Interactive AI Chat Interface)
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: iot-open-webui
+    restart: always
+    ports:
+      - "${OPEN_WEBUI_PORT:-8080}:8080"
+    environment:
+      - OPENAI_API_BASE_URL=http://backend:5000/api/ai/owui/v1
+      - OPENAI_API_KEY=${LITELLM_MASTER_KEY:-sk-master-lbtech-ai-2026}
+      - ENABLE_FORWARD_USER_INFO_HEADERS=True
+      - WEBUI_AUTH=True
+      - WEBUI_AUTH_TRUSTED_EMAIL_HEADER=X-Forwarded-Email
+      - WEBUI_AUTH_TRUSTED_NAME_HEADER=X-Forwarded-User
+      - WEBUI_AUTH_TRUSTED_ROLE_HEADER=X-Forwarded-Role
+      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY:-lbtech-ai-secret-key-2026}
+      - DEFAULT_MODELS=gemma
+      - BYPASS_MODEL_ACCESS_CONTROL=True
+      - SHOW_ADMIN_DETAILS=False
+      - ENABLE_LOGIN_FORM=True
+      - ENABLE_SIGNUP=True
+    volumes:
+      - open-webui-data:/app/backend/data
+    depends_on:
+      - litellm
+
+  # 8. Multi-Tenant Student MySQL 8.4 Server
+  mysql:
+    image: mysql:8.4
+    container_name: iot-mysql
+    restart: always
+    command:
+      - "--innodb-buffer-pool-size=128M"
+      - "--max-connections=100"
+      - "--character-set-server=utf8mb4"
+      - "--collation-server=utf8mb4_unicode_ci"
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-Techniccom.MySQL2026!}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p${MYSQL_ROOT_PASSWORD:-Techniccom.MySQL2026!} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 20s
+
+  # 9. Multi-Tenant Student MongoDB 7 Server
+  mongodb:
+    image: mongo:7
+    container_name: iot-mongodb
+    restart: always
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USER:-mongoadmin}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD:-Techniccom.Mongo2026!}
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok' | grep -q 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 15s
+
+volumes:
+  emqx-data:
+  emqx-log:
+  influxdb-data:
+  postgres-data:
+  backend-data:
+  open-webui-data:
+  mysql-data:
+  mongodb-data:
