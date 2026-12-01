@@ -3607,14 +3607,14 @@ Payload:
 
                                 <div className="p-2.5 bg-white sm:bg-zinc-50 dark:bg-zinc-900 rounded-lg border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">
                                   <code className="font-mono text-zinc-800 dark:text-zinc-200 text-[11px] select-all break-all">
-                                    ssh {selectedServer.studentId}@techniccom.tail59415d.ts.net -p 10000
+                                    ssh {selectedServer.studentId}@ssh.techwork.in.th -p 10000
                                   </code>
                                   <Button
                                     size="sm"
                                     variant="outline"
                                     onClick={() =>
                                       copyServerText(
-                                        `ssh ${selectedServer.studentId}@techniccom.tail59415d.ts.net -p 10000`,
+                                        `ssh ${selectedServer.studentId}@ssh.techwork.in.th -p 10000`,
                                         `ssh_${selectedServer.vmid}`
                                       )
                                     }
@@ -3631,7 +3631,7 @@ Payload:
                                 <div className="hidden sm:block space-y-1 pt-1">
                                   <CodeViewer
                                     code={`Host infra-${selectedServer.name}
-  HostName techniccom.tail59415d.ts.net
+  HostName ssh.techwork.in.th
   Port 10000
   User ${selectedServer.studentId}`}
                                     language="ini"
@@ -3842,7 +3842,7 @@ Payload:
                                 <span>2. SSH จากที่บ้าน / ภายนอก</span>
                               </div>
                               <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                                ยิง SSH จาก VS Code, PuTTY หรือ Terminal เข้าพอร์ต 10000 ด้วยคำสั่ง <code className="font-mono text-[10px] bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">ssh รหัสนักศึกษา@techniccom.tail59415d.ts.net -p 10000</code>
+                                ยิง SSH จาก VS Code, PuTTY หรือ Terminal เข้าพอร์ต 10000 ด้วยคำสั่ง <code className="font-mono text-[10px] bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">ssh รหัสนักศึกษา@ssh.techwork.in.th -p 10000</code>
                               </p>
                             </div>
 
@@ -5888,7 +5888,7 @@ res.close()`}
    - Bucket: ${session?.influxBucket || `bucket_${session?.studentId || 'std'}`}
    - API Token: ${session?.influxToken || `lbtech_${session?.studentId || 'token'}`}
 3. Cloud Linux Micro-Container:
-   - SSH Bastion: ssh ${session?.studentId || 'std'}@techniccom.tail59415d.ts.net -p 10000
+   - SSH Bastion: ssh ${session?.studentId || 'std'}@ssh.techwork.in.th -p 10000
    - Workspace: /workspace (Persistent Storage)
 
 กรุณาแนะนำโค้ด, สถาปัตยกรรม, และแก้ไขปัญหาโดยอ้างอิงพารามิเตอร์ข้างต้นเสมอ ตอบด้วยภาษาไทยที่กระชับ ชัดเจน และให้โค้ดที่พร้อมรันได้ทันที`, 'prompt_sys')}
@@ -5917,7 +5917,7 @@ res.close()`}
    - Bucket: ${session?.influxBucket || `bucket_${session?.studentId || 'std'}`}
    - API Token: ${session?.influxToken || `lbtech_${session?.studentId || 'token'}`}
 3. Cloud Linux Micro-Container:
-   - SSH Bastion: ssh ${session?.studentId || 'std'}@techniccom.tail59415d.ts.net -p 10000
+   - SSH Bastion: ssh ${session?.studentId || 'std'}@ssh.techwork.in.th -p 10000
    - Workspace: /workspace (Persistent Storage)
 
 กรุณาแนะนำโค้ด, สถาปัตยกรรม, และแก้ไขปัญหาโดยอ้างอิงพารามิเตอร์ข้างต้นเสมอ ตอบด้วยภาษาไทยที่กระชับ ชัดเจน และให้โค้ดที่พร้อมรันได้ทันที`}

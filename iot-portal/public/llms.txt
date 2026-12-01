@@ -21,7 +21,7 @@ The platform operates across dual domains:
 ### 2.1 MQTT Broker (EMQX v5.8 Enterprise Cluster)
 - Broker Host (WebSocket WSS): `mqtt.techwork.in.th` (Fallback: `mqtt.pichyy.qzz.io`)
 - WSS Port & Path: Port `443` / Path `/mqtt` (TLS/SSL encrypted via Let's Encrypt / Cloudflare)
-- Broker Host (Native TCP): `mqtt.techwork.in.th`, `mqtt.pichyy.qzz.io`, or `techniccom.tail59415d.ts.net` (Port `1883`)
+- Broker Host (Native TCP): `mqtt.techwork.in.th`, `mqtt.pichyy.qzz.io`, or `ssh.techwork.in.th` (Port `1883`)
 - Username: Student ID (e.g. `69123456789`)
 - Password: Group Student Password
 - Student Topic Namespace:
@@ -48,7 +48,7 @@ The platform operates across dual domains:
 - In-Browser Web Console: Integrated xterm.js terminal with direct PTY WebSocket (`wss://iot.techwork.in.th/api/ct/terminal/{vmid}` or `wss://iot.pichyy.qzz.io/api/ct/terminal/{vmid}`)
 - Student Web Preview: `https://{studentId}.techwork.in.th` (Fallback: `https://{studentId}.pichyy.qzz.io`)
 - External SSH Bastion Jump Host:
-  - Command: `ssh {studentId}@techniccom.tail59415d.ts.net -p 10000`
+  - Command: `ssh {studentId}@ssh.techwork.in.th -p 10000`
   - Compatible with VS Code Remote - SSH extension.
 
 ### 2.4 REST API & Webhooks

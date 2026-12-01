@@ -257,8 +257,8 @@ router.post('/', async (req, res) => {
             token: student.influxToken || `lbtech_${student.studentId}_token`
           },
           sshBastion: {
-            command: `ssh ${student.studentId}@techniccom.tail59415d.ts.net -p 10000`,
-            host: 'techniccom.tail59415d.ts.net',
+            command: `ssh ${student.studentId}@ssh.techwork.in.th -p 10000`,
+            host: 'ssh.techwork.in.th',
             port: 10000,
             user: student.studentId
           }
