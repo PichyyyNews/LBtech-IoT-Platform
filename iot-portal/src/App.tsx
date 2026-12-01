@@ -3607,14 +3607,14 @@ Payload:
 
                                 <div className="p-2.5 bg-white sm:bg-zinc-50 dark:bg-zinc-900 rounded-lg border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">
                                   <code className="font-mono text-zinc-800 dark:text-zinc-200 text-[11px] select-all break-all">
-                                    ssh {studentActiveServers.length > 1 ? `${selectedServer.studentId}.${selectedServer.vmid}` : selectedServer.studentId}@ssh.techwork.in.th -p 10000
+                                    ssh {selectedServer.studentId}.{selectedServer.vmid}@ssh.techwork.in.th -p 10000
                                   </code>
                                   <Button
                                     size="sm"
                                     variant="outline"
                                     onClick={() =>
                                       copyServerText(
-                                        `ssh ${studentActiveServers.length > 1 ? `${selectedServer.studentId}.${selectedServer.vmid}` : selectedServer.studentId}@ssh.techwork.in.th -p 10000`,
+                                        `ssh ${selectedServer.studentId}.${selectedServer.vmid}@ssh.techwork.in.th -p 10000`,
                                         `ssh_${selectedServer.vmid}`
                                       )
                                     }
@@ -3633,7 +3633,7 @@ Payload:
                                     code={`Host infra-${selectedServer.name}-${selectedServer.vmid}
   HostName ssh.techwork.in.th
   Port 10000
-  User ${studentActiveServers.length > 1 ? `${selectedServer.studentId}.${selectedServer.vmid}` : selectedServer.studentId}`}
+  User ${selectedServer.studentId}.${selectedServer.vmid}`}
                                     language="ini"
                                     title="~/.ssh/config (VS Code Remote SSH)"
                                     theme={resolvedTheme}
