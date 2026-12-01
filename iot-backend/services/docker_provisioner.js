@@ -46,17 +46,40 @@ export function sanitizeContainerIdentifier(studentId, serverName) {
 /**
  * Ensure student persistent directory exists on host
  */
-function ensureWorkspaceDir(studentId, serverName) {
+function ensureWorkspaceDir(cleanStudentId, dirName, serverName) {
   const dataDir = process.env.DATA_DIR || '/app/data'
-  const { cleanStudentId, cleanName } = sanitizeContainerIdentifier(studentId, serverName)
-  const workspacePath = path.join(dataDir, 'workspaces', cleanStudentId, cleanName)
+  const workspacePath = path.join(dataDir, 'workspaces', cleanStudentId, dirName)
   if (!fs.existsSync(workspacePath)) {
     fs.mkdirSync(workspacePath, { recursive: true })
     // Write a starter README
-    const readme = `# Workspace: ${serverName}\nStudent: ${studentId}\nReady for development.\n`
+    const readme = `# Workspace: ${serverName}\nStudent: ${studentIdOrLabel(cleanStudentId)}\nReady for development.\n`
     fs.writeFileSync(path.join(workspacePath, 'README.md'), readme, 'utf8')
   }
   return workspacePath
+}
+
+function studentIdOrLabel(id) {
+  return String(id || 'student')
+}
+
+async function resolveUniqueContainerName(baseContainerName, baseCleanName) {
+  let candidate = baseContainerName
+  let dirName = baseCleanName
+  let suffix = 2
+
+  while (true) {
+    try {
+      await docker.getContainer(candidate).inspect()
+      // Container exists, try next suffix instead of deleting existing student machine!
+      const tag = `-${suffix}`
+      candidate = `${baseContainerName.slice(0, 63 - tag.length)}${tag}`
+      dirName = `${baseCleanName}_${suffix}`
+      suffix++
+    } catch {
+      // Does not exist -> safe to use
+      return { containerName: candidate, dirName }
+    }
+  }
 }
 
 /**
@@ -72,27 +95,13 @@ export async function createStudentContainer({
   password = ''
 }) {
   const image = IMAGE_MAP[osKey] || 'debian:12-slim'
-  const { containerName, cleanName } = sanitizeContainerIdentifier(studentId, name)
+  const { cleanStudentId, containerName: baseContainerName, cleanName: baseCleanName } = sanitizeContainerIdentifier(studentId, name)
+  const { containerName, dirName } = await resolveUniqueContainerName(baseContainerName, baseCleanName)
 
   console.log(`[DOCKER] Provisioning student container: ${containerName} using ${image}...`)
 
-  // Check if container already exists, remove old one if exists
-  try {
-    const existing = docker.getContainer(containerName)
-    const info = await existing.inspect()
-    if (info) {
-      console.log(`[DOCKER] Removing preexisting container ${containerName}...`)
-      if (info.State.Running) {
-        await existing.stop({ t: 1 }).catch(() => {})
-      }
-      await existing.remove({ force: true }).catch(() => {})
-    }
-  } catch {
-    // container doesn't exist, proceed
-  }
-
   // Ensure workspace directory exists
-  const workspaceHostPath = ensureWorkspaceDir(studentId, name)
+  const workspaceHostPath = ensureWorkspaceDir(cleanStudentId, dirName, name)
 
   // Configure resources
   const memoryBytes = Math.max(256, ram) * 1024 * 1024
