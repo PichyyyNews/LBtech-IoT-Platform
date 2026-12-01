@@ -43,17 +43,21 @@ export function startSshBastion(port = 2222) {
             return ctx.accept()
           }
 
-          // 2. Check student credentials
-          const student = db.getStudent(rawUser)
-          const servers = db.getServers(rawUser)
+          // 2. Check student credentials (supports <studentId> or <studentId>.<vmid>)
+          const vmidMatch = rawUser.match(/^(.+)\.(\d+)$/)
+          const baseStudentId = vmidMatch ? vmidMatch[1] : rawUser
+          const targetVmid = vmidMatch ? Number(vmidMatch[2]) : null
+
+          const student = db.getStudent(baseStudentId)
+          const servers = db.getServers(baseStudentId)
 
           const isMatchingStudent = student && student.password === password
           const isMatchingServerPass = servers.some(s => s.rootPassword === password)
           const isMasterPin = password === '07072569' || password === '2569'
 
           if (isMatchingStudent || isMatchingServerPass || isMasterPin) {
-            authenticatedUser = { username: rawUser, studentId: rawUser, isAdmin: false }
-            console.log(`[SSH BASTION] Authentication successful for student: ${rawUser}`)
+            authenticatedUser = { username: rawUser, studentId: baseStudentId, targetVmid, isAdmin: false }
+            console.log(`[SSH BASTION] Authentication successful for student: ${baseStudentId}${targetVmid ? ` (CT ${targetVmid})` : ''}`)
             return ctx.accept()
           }
 
@@ -89,10 +93,12 @@ export function startSshBastion(port = 2222) {
           session.on('shell', async (accept, reject) => {
             const stream = accept()
 
-            // Find running container for student
+            // Find running container for student (or specific targetVmid if provided)
             const studentId = authenticatedUser.studentId
             const servers = studentId === 'admin' ? db.getServers() : db.getServers(studentId)
-            const activeServer = servers.find(s => s.status === 'running') || servers[0]
+            const activeServer = authenticatedUser.targetVmid
+              ? servers.find(s => Number(s.vmid) === authenticatedUser.targetVmid)
+              : (servers.find(s => s.status === 'running') || servers[0])
 
             if (!activeServer) {
               stream.write('\r\n\x1b[31;1m[ERROR] ไม่พบเครื่องเซิร์ฟเวอร์ที่กำลังทำงานอยู่ของรหัสนี้\x1b[0m\r\n')
@@ -133,7 +139,9 @@ export function startSshBastion(port = 2222) {
             const stream = accept()
             const studentId = authenticatedUser.studentId
             const servers = studentId === 'admin' ? db.getServers() : db.getServers(studentId)
-            const activeServer = servers.find(s => s.status === 'running') || servers[0]
+            const activeServer = authenticatedUser.targetVmid
+              ? servers.find(s => Number(s.vmid) === authenticatedUser.targetVmid)
+              : (servers.find(s => s.status === 'running') || servers[0])
 
             if (!activeServer) {
               stream.stderr.write('Error: No active container found for this student.\n')
